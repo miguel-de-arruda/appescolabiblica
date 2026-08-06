@@ -13,3 +13,14 @@ export const colors = {
   tabBarActive: "#5b6ee1",
   tabBarInactive: "#9ca3af",
 };
+
+export const loginColors = {
+  background: "#0d1321",
+  surface: "#161f38",
+  border: "#2a3660",
+  text: "#ffffff",
+  muted: "#8b9dc3",
+  label: "#c3c9e0",
+  primary: "#5b6ee1",
+  link: "#6d83ff",
+};

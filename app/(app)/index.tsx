@@ -3,6 +3,8 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../constants/theme";
+import { getDataHoje } from "../../constants/date";
+import { PresencaInfo, Turma } from "../../constants/types";
 import { useAuth } from "../../contexts/AuthContext";
 import { db } from "../../firebaseConfig";
 
@@ -12,25 +14,10 @@ const roleLabels: Record<string, string> = {
   professor: "Professor",
 };
 
-interface TurmaResumo {
-  id: string;
-  nome: string;
-  cor: string;
-  alunosCount: number;
-}
-
-function getDataHoje() {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-  const dia = String(hoje.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
-}
-
 export default function HomeScreen() {
   const { userData, logout } = useAuth();
 
-  const [turmas, setTurmas] = useState<TurmaResumo[]>([]);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
   const [totalAlunos, setTotalAlunos] = useState(0);
   const [presentesHoje, setPresentesHoje] = useState(0);
   const [ausentesHoje, setAusentesHoje] = useState(0);
@@ -39,24 +26,21 @@ export default function HomeScreen() {
   useEffect(() => {
     (async () => {
       const turmasSnap = await getDocs(collection(db, "turmas"));
-      const lista: TurmaResumo[] = turmasSnap.docs.map((d) => ({
-        id: d.id,
-        nome: d.data().nome,
-        cor: d.data().cor,
-        alunosCount: d.data().alunosCount || 0,
-      }));
+      const lista: Turma[] = turmasSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Turma, "id">) }));
 
-      const somaAlunos = lista.reduce((soma, t) => soma + t.alunosCount, 0);
+      const somaAlunos = lista.reduce((soma, t) => soma + (t.alunosCount || 0), 0);
 
       const dataHoje = getDataHoje();
+      const chamadasSnap = await Promise.all(
+        lista.map((turma) => getDoc(doc(db, "turmas", turma.id, "chamadas", dataHoje)))
+      );
+
       let presentes = 0;
       let ausentes = 0;
-
-      for (const turma of lista) {
-        const chamadaDoc = await getDoc(doc(db, "turmas", turma.id, "chamadas", dataHoje));
+      for (const chamadaDoc of chamadasSnap) {
         if (chamadaDoc.exists()) {
-          const presencas = chamadaDoc.data().presencas || {};
-          const valores = Object.values(presencas) as any[];
+          const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
+          const valores = Object.values(presencas);
           presentes += valores.filter((v) => v.presente).length;
           ausentes += valores.filter((v) => !v.presente).length;
         }

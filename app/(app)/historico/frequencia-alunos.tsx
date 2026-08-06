@@ -10,18 +10,8 @@ import {
     View,
 } from "react-native";
 import { colors } from "../../../constants/theme";
+import { Aluno, PresencaInfo, Turma } from "../../../constants/types";
 import { db } from "../../../firebaseConfig";
-
-interface Turma {
-  id: string;
-  nome: string;
-  cor: string;
-}
-
-interface Aluno {
-  id: string;
-  nomeCrianca: string;
-}
 
 interface AlunoFrequencia extends Aluno {
   totalChamadas: number;
@@ -42,8 +32,7 @@ export default function FrequenciaAlunosScreen() {
       const snapshot = await getDocs(q);
       const lista: Turma[] = snapshot.docs.map((d) => ({
         id: d.id,
-        nome: d.data().nome,
-        cor: d.data().cor,
+        ...(d.data() as Omit<Turma, "id">),
       }));
       setTurmas(lista);
       setLoading(false);
@@ -69,8 +58,8 @@ export default function FrequenciaAlunosScreen() {
     alunos.forEach((a) => (presencasPorAluno[a.id] = 0));
 
     chamadasSnap.docs.forEach((chamadaDoc) => {
-      const presencas = chamadaDoc.data().presencas || {};
-      Object.entries(presencas).forEach(([alunoId, info]: [string, any]) => {
+      const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
+      Object.entries(presencas).forEach(([alunoId, info]) => {
         if (info.presente && presencasPorAluno[alunoId] !== undefined) {
           presencasPorAluno[alunoId]++;
         }

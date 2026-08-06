@@ -18,14 +18,9 @@ import {
     View,
 } from "react-native";
 import { colors } from "../../../constants/theme";
+import { formatarDataExibicao } from "../../../constants/date";
+import { PresencaInfo, Turma } from "../../../constants/types";
 import { db } from "../../../firebaseConfig";
-
-interface Turma {
-  id: string;
-  nome: string;
-  cor: string;
-  alunosCount: number;
-}
 
 interface TurmaFrequencia extends Turma {
   percentual: number;
@@ -38,11 +33,6 @@ interface PresencaPorDia {
   cor: string;
   presentes: number;
   totalAlunos: number;
-}
-
-function formatarDataExibicao(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
 }
 
 export default function FrequenciaTurmasScreen() {
@@ -58,9 +48,7 @@ export default function FrequenciaTurmasScreen() {
       const turmasSnap = await getDocs(query(collection(db, "turmas"), orderBy("nome")));
       const turmas: Turma[] = turmasSnap.docs.map((d) => ({
         id: d.id,
-        nome: d.data().nome,
-        cor: d.data().cor,
-        alunosCount: d.data().alunosCount || 0,
+        ...(d.data() as Omit<Turma, "id">),
       }));
 
       const resultado: TurmaFrequencia[] = [];
@@ -73,11 +61,11 @@ export default function FrequenciaTurmasScreen() {
         let somaTotal = 0;
 
         chamadasSnap.docs.forEach((chamadaDoc) => {
-          const presencas = chamadaDoc.data().presencas || {};
+          const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
           const dataChamada = chamadaDoc.data().data || chamadaDoc.id;
           datasSet.add(dataChamada);
 
-          const valores = Object.values(presencas) as any[];
+          const valores = Object.values(presencas);
           somaTotal += valores.length;
           somaPresentes += valores.filter((v) => v.presente).length;
         });
@@ -104,8 +92,8 @@ export default function FrequenciaTurmasScreen() {
     for (const turma of turmasFrequencia) {
       const chamadaDoc = await getDoc(doc(db, "turmas", turma.id, "chamadas", dataISO));
       if (chamadaDoc.exists()) {
-        const presencas = chamadaDoc.data().presencas || {};
-        const valores = Object.values(presencas) as any[];
+        const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
+        const valores = Object.values(presencas);
         resultado.push({
           turmaId: turma.id,
           turmaNome: turma.nome,

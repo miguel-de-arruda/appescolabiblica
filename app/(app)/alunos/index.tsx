@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { collectionGroup, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, collectionGroup, getDocs, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -28,32 +28,29 @@ export default function AlunosListScreen() {
 
   useEffect(() => {
     (async () => {
+      const turmasSnap = await getDocs(collection(db, "turmas"));
+      const turmaInfo = new Map<string, { nome: string; cor: string }>();
+      turmasSnap.docs.forEach((t) =>
+        turmaInfo.set(t.id, { nome: t.data().nome, cor: t.data().cor || colors.primary })
+      );
+
       const q = query(collectionGroup(db, "alunos"), orderBy("nomeCrianca"));
       const snapshot = await getDocs(q);
 
-      const turmaNomesCache: Record<string, { nome: string; cor: string }> = {};
-
-      const lista: AlunoComTurma[] = [];
-      for (const docSnap of snapshot.docs) {
+      const lista: AlunoComTurma[] = snapshot.docs.flatMap((docSnap) => {
         const turmaId = docSnap.ref.parent.parent?.id || "";
-        if (!turmaId) continue;
-
-        if (!turmaNomesCache[turmaId]) {
-          const turmaDoc = await getDoc(doc(db, "turmas", turmaId));
-          turmaNomesCache[turmaId] = {
-            nome: turmaDoc.exists() ? turmaDoc.data().nome : "Sem turma",
-            cor: turmaDoc.exists() ? turmaDoc.data().cor : colors.primary,
-          };
-        }
-
-        lista.push({
-          id: docSnap.id,
-          nomeCrianca: docSnap.data().nomeCrianca,
-          turmaId,
-          turmaNome: turmaNomesCache[turmaId].nome,
-          turmaCor: turmaNomesCache[turmaId].cor,
-        });
-      }
+        if (!turmaId) return [];
+        const info = turmaInfo.get(turmaId) || { nome: "Sem turma", cor: colors.primary };
+        return [
+          {
+            id: docSnap.id,
+            nomeCrianca: docSnap.data().nomeCrianca || "",
+            turmaId,
+            turmaNome: info.nome,
+            turmaCor: info.cor,
+          },
+        ];
+      });
 
       setAlunos(lista);
       setLoading(false);

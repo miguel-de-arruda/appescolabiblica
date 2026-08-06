@@ -3,17 +3,8 @@ import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../constants/theme";
+import { Turma } from "../../../constants/types";
 import { db } from "../../../firebaseConfig";
-
-interface Turma {
-  id: string;
-  nome: string;
-  professorResponsavel: string;
-  sala: string;
-  horario: string;
-  cor: string;
-  alunosCount: number;
-}
 
 export default function PresencaListScreen() {
   const [turmas, setTurmas] = useState<Turma[]>([]);

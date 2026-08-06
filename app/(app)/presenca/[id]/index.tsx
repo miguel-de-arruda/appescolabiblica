@@ -13,40 +13,15 @@ import {
   View,
 } from "react-native";
 import { colors } from "../../../../constants/theme";
+import { Aluno, PresencaInfo, TurmaData } from "../../../../constants/types";
+import { formatarDataExibicao, getDataHoje } from "../../../../constants/date";
 import { db } from "../../../../firebaseConfig";
-
-interface Turma {
-  nome: string;
-}
-
-interface Aluno {
-  id: string;
-  nomeCrianca: string;
-}
-
-interface PresencaInfo {
-  presente: boolean;
-  motivo: string;
-}
-
-function getDataHoje() {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-  const dia = String(hoje.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
-}
-
-function formatarDataExibicao(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
 
 export default function ChamadaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const dataHoje = getDataHoje();
 
-  const [turma, setTurma] = useState<Turma | null>(null);
+  const [turma, setTurma] = useState<TurmaData | null>(null);
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [presencas, setPresencas] = useState<Record<string, PresencaInfo>>({});
   const [loading, setLoading] = useState(true);
@@ -58,7 +33,7 @@ export default function ChamadaScreen() {
     (async () => {
       const turmaDoc = await getDoc(doc(db, "turmas", id));
       if (turmaDoc.exists()) {
-        setTurma(turmaDoc.data() as Turma);
+        setTurma(turmaDoc.data() as TurmaData);
       }
     })();
 
@@ -66,17 +41,19 @@ export default function ChamadaScreen() {
     const unsubAlunos = onSnapshot(q, async (snapshot) => {
       const lista: Aluno[] = snapshot.docs.map((d) => ({
         id: d.id,
-        nomeCrianca: d.data().nomeCrianca,
+        ...(d.data() as Omit<Aluno, "id">),
       }));
       setAlunos(lista);
 
       const chamadaDoc = await getDoc(doc(db, "turmas", id, "chamadas", dataHoje));
       if (chamadaDoc.exists()) {
-        setPresencas(chamadaDoc.data().presencas || {});
+        setPresencas(
+          (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>
+        );
       } else {
         const inicial: Record<string, PresencaInfo> = {};
         lista.forEach((a) => {
-          inicial[a.id] = { presente: true, motivo: "" };
+          inicial[a.id] = { presente: true, motivo: undefined };
         });
         setPresencas(inicial);
       }
@@ -84,7 +61,7 @@ export default function ChamadaScreen() {
     });
 
     return unsubAlunos;
-  }, [id]);
+  }, [id, dataHoje]);
 
   function toggleAluno(alunoId: string) {
     setPresencas((prev) => ({

@@ -3,6 +3,8 @@ import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/fires
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../../../constants/theme";
+import { formatarDataExibicao } from "../../../../../constants/date";
+import { PresencaInfo, TurmaData } from "../../../../../constants/types";
 import { db } from "../../../../../firebaseConfig";
 
 interface DataChamada {
@@ -11,18 +13,9 @@ interface DataChamada {
   totalAlunos: number;
 }
 
-interface Turma {
-  nome: string;
-}
-
-function formatarDataExibicao(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
 export default function DatasChamadaScreen() {
   const { turmaId } = useLocalSearchParams<{ turmaId: string }>();
-  const [turma, setTurma] = useState<Turma | null>(null);
+  const [turma, setTurma] = useState<Pick<TurmaData, "nome"> | null>(null);
   const [datas, setDatas] = useState<DataChamada[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,7 +24,7 @@ export default function DatasChamadaScreen() {
     (async () => {
       const turmaDoc = await getDoc(doc(db, "turmas", turmaId));
       if (turmaDoc.exists()) {
-        setTurma(turmaDoc.data() as Turma);
+        setTurma(turmaDoc.data() as Pick<TurmaData, "nome">);
       }
 
       const chamadasSnap = await getDocs(
@@ -39,8 +32,8 @@ export default function DatasChamadaScreen() {
       );
 
       const lista: DataChamada[] = chamadasSnap.docs.map((d) => {
-        const presencas = d.data().presencas || {};
-        const valores = Object.values(presencas) as any[];
+        const presencas = (d.data().presencas || {}) as Record<string, PresencaInfo>;
+        const valores = Object.values(presencas);
         return {
           data: d.data().data || d.id,
           totalPresentes: valores.filter((v) => v.presente).length,

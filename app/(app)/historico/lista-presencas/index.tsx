@@ -3,13 +3,8 @@ import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../../constants/theme";
+import { Turma } from "../../../../constants/types";
 import { db } from "../../../../firebaseConfig";
-
-interface Turma {
-  id: string;
-  nome: string;
-  cor: string;
-}
 
 export default function ListaPresencasScreen() {
   const [turmas, setTurmas] = useState<Turma[]>([]);
@@ -21,8 +16,7 @@ export default function ListaPresencasScreen() {
       const snapshot = await getDocs(q);
       const lista: Turma[] = snapshot.docs.map((d) => ({
         id: d.id,
-        nome: d.data().nome,
-        cor: d.data().cor,
+        ...(d.data() as Omit<Turma, "id">),
       }));
       setTurmas(lista);
       setLoading(false);

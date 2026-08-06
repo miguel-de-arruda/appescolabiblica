@@ -11,18 +11,9 @@ import {
     View,
 } from "react-native";
 import { colors } from "../../../constants/theme";
+import { Turma } from "../../../constants/types";
 import { useAuth } from "../../../contexts/AuthContext";
 import { db } from "../../../firebaseConfig";
-
-interface Turma {
-  id: string;
-  nome: string;
-  professorResponsavel: string;
-  sala: string;
-  horario: string;
-  cor: string;
-  alunosCount: number;
-}
 
 export default function TurmasListScreen() {
   const { userData } = useAuth();

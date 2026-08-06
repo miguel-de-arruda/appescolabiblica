@@ -10,11 +10,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import CalendarioMensal from "../../../components/CalendarioMensal";
+import UrgenciaBadge from "../../../components/UrgenciaBadge";
 import { colors } from "../../../constants/theme";
+import { getDataISO, formatarDataPorExtenso } from "../../../constants/date";
+import { coresUrgencia, Urgencia } from "../../../constants/urgency";
 import { useAuth } from "../../../contexts/AuthContext";
 import { db } from "../../../firebaseConfig";
-
-type Urgencia = "baixa" | "media" | "alta";
 
 interface Evento {
   id: string;
@@ -28,32 +30,6 @@ interface Evento {
   turmasRelacionadas: string[];
 }
 
-const nomesMeses = [
-  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
-];
-const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-const coresUrgencia: Record<Urgencia, string> = {
-  baixa: "#22c55e",
-  media: "#facc15",
-  alta: "#ef4444",
-};
-
-const labelsUrgencia: Record<Urgencia, string> = {
-  baixa: "Pouca urgência",
-  media: "Urgente",
-  alta: "Muito urgente",
-};
-
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
-
-function dataParaISO(ano: number, mes: number, dia: number) {
-  return `${ano}-${pad(mes + 1)}-${pad(dia)}`;
-}
-
 export default function AgendaScreen() {
   const { userData } = useAuth();
   const isProfessor = userData?.role === "professor";
@@ -62,7 +38,7 @@ export default function AgendaScreen() {
   const [mesAtual, setMesAtual] = useState(hoje.getMonth());
   const [anoAtual, setAnoAtual] = useState(hoje.getFullYear());
   const [diaSelecionado, setDiaSelecionado] = useState(
-    dataParaISO(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+    getDataISO(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
   );
 
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -148,16 +124,6 @@ export default function AgendaScreen() {
     ]);
   }
 
-  const primeiroDiaSemana = new Date(anoAtual, mesAtual, 1).getDay();
-  const diasNoMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
-
-  const celulas: (number | null)[] = [];
-  for (let i = 0; i < primeiroDiaSemana; i++) celulas.push(null);
-  for (let d = 1; d <= diasNoMes; d++) celulas.push(d);
-
-  const [, mesSel, diaSel] = diaSelecionado.split("-").map(Number);
-  const dataFormatada = `${diaSel} de ${nomesMeses[mesSel - 1]}`;
-
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
@@ -178,62 +144,17 @@ export default function AgendaScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.calendarCard}>
-        <View style={styles.monthNav}>
-          <TouchableOpacity onPress={irParaMesAnterior}>
-            <Text style={styles.navArrow}>‹</Text>
-          </TouchableOpacity>
-          <Text style={styles.monthLabel}>
-            {nomesMeses[mesAtual]} {anoAtual}
-          </Text>
-          <TouchableOpacity onPress={irParaProximoMes}>
-            <Text style={styles.navArrow}>›</Text>
-          </TouchableOpacity>
-        </View>
+      <CalendarioMensal
+        mes={mesAtual}
+        ano={anoAtual}
+        diaSelecionado={diaSelecionado}
+        urgenciasPorDia={urgenciaPorDia}
+        onMesAnterior={irParaMesAnterior}
+        onProximoMes={irParaProximoMes}
+        onSelecionarDia={setDiaSelecionado}
+      />
 
-        <View style={styles.weekRow}>
-          {diasSemana.map((d) => (
-            <Text key={d} style={styles.weekDayLabel}>
-              {d}
-            </Text>
-          ))}
-        </View>
-
-        <View style={styles.daysGrid}>
-          {celulas.map((dia, index) => {
-            if (dia === null) {
-              return <View key={`vazio-${index}`} style={styles.dayCell} />;
-            }
-            const dataISO = dataParaISO(anoAtual, mesAtual, dia);
-            const urgenciaDoDia = urgenciaPorDia.get(dataISO);
-            const selecionado = dataISO === diaSelecionado;
-
-            return (
-              <TouchableOpacity
-                key={dataISO}
-                style={styles.dayCell}
-                onPress={() => setDiaSelecionado(dataISO)}
-              >
-                <View style={[styles.dayCircle, selecionado && styles.dayCircleSelecionado]}>
-                  <Text style={[styles.dayNumber, selecionado && styles.dayNumberSelecionado]}>
-                    {dia}
-                  </Text>
-                </View>
-                {urgenciaDoDia && (
-                  <View
-                    style={[
-                      styles.eventDot,
-                      { backgroundColor: coresUrgencia[urgenciaDoDia] },
-                    ]}
-                  />
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
-      <Text style={styles.sectionTitle}>Eventos - {dataFormatada}</Text>
+      <Text style={styles.sectionTitle}>Eventos - {formatarDataPorExtenso(diaSelecionado)}</Text>
 
       {eventosDoDia.length === 0 ? (
         <Text style={styles.emptyText}>Nenhum evento neste dia.</Text>
@@ -249,16 +170,7 @@ export default function AgendaScreen() {
             <View style={styles.eventHeader}>
               <Text style={styles.eventTitulo}>{evento.titulo}</Text>
               <View style={styles.headerAcoes}>
-                <View
-                  style={[
-                    styles.urgenciaBadge,
-                    { backgroundColor: coresUrgencia[evento.urgencia || "baixa"] },
-                  ]}
-                >
-                  <Text style={styles.urgenciaBadgeText}>
-                    {labelsUrgencia[evento.urgencia || "baixa"]}
-                  </Text>
-                </View>
+                <UrgenciaBadge urgencia={evento.urgencia} />
                 <TouchableOpacity
                   onPress={() => handleExcluirEvento(evento.id, evento.titulo)}
                   style={styles.deleteButton}
@@ -308,54 +220,6 @@ const styles = StyleSheet.create({
   },
   addButtonBlocked: { backgroundColor: colors.border },
   addButtonText: { color: "#ffffff", fontSize: 20, fontWeight: "700" },
-  calendarCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 24,
-  },
-  monthNav: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  navArrow: { fontSize: 24, color: colors.primary, fontWeight: "700", paddingHorizontal: 12 },
-  monthLabel: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  weekRow: { flexDirection: "row", marginBottom: 6 },
-  weekDayLabel: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.textMuted,
-  },
-  daysGrid: { flexDirection: "row", flexWrap: "wrap" },
-  dayCell: {
-    width: "14.28%",
-    aspectRatio: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayCircleSelecionado: { backgroundColor: colors.primary },
-  dayNumber: { fontSize: 13, color: colors.textPrimary },
-  dayNumberSelecionado: { color: "#ffffff", fontWeight: "700" },
-  eventDot: {
-    position: "absolute",
-    bottom: 2,
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
   sectionTitle: { fontSize: 13, fontWeight: "700", color: colors.textSecondary, marginBottom: 12 },
   emptyText: { color: colors.textSecondary, fontSize: 14, textAlign: "center", marginTop: 10 },
   eventCard: {
@@ -375,8 +239,6 @@ const styles = StyleSheet.create({
   },
   eventTitulo: { fontSize: 15, fontWeight: "700", color: colors.textPrimary, flex: 1, marginRight: 8 },
   headerAcoes: { flexDirection: "row", alignItems: "center", gap: 6 },
-  urgenciaBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  urgenciaBadgeText: { fontSize: 10, fontWeight: "700", color: "#ffffff" },
   deleteButton: { paddingHorizontal: 4, paddingVertical: 2 },
   deleteButtonText: { fontSize: 16 },
   eventHorario: { fontSize: 12, color: colors.textSecondary, marginBottom: 6 },

@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { loginColors } from "../constants/theme";
 import { useAuth, UserRole } from "../contexts/AuthContext";
 
 const roles: { key: UserRole; label: string }[] = [
@@ -84,7 +85,7 @@ export default function LoginScreen() {
         <TextInput
           style={styles.input}
           placeholder="seuemail@exemplo.com"
-          placeholderTextColor="#8b9dc3"
+          placeholderTextColor={loginColors.muted}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -95,7 +96,7 @@ export default function LoginScreen() {
         <TextInput
           style={styles.input}
           placeholder="Sua senha"
-          placeholderTextColor="#8b9dc3"
+          placeholderTextColor={loginColors.muted}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -107,7 +108,7 @@ export default function LoginScreen() {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={loginColors.text} />
           ) : (
             <Text style={styles.loginButtonText}>Entrar</Text>
           )}
@@ -126,7 +127,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0d1321",
+    backgroundColor: loginColors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -136,20 +137,20 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "700",
-    color: "#ffffff",
+    color: loginColors.text,
     textAlign: "center",
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 14,
-    color: "#8b9dc3",
+    color: loginColors.muted,
     textAlign: "center",
     marginBottom: 32,
   },
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#c3c9e0",
+    color: loginColors.label,
     marginBottom: 8,
     marginTop: 16,
   },
@@ -162,46 +163,46 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#2a3660",
-    backgroundColor: "#161f38",
+    borderColor: loginColors.border,
+    backgroundColor: loginColors.surface,
     alignItems: "center",
   },
   roleButtonSelected: {
-    backgroundColor: "#5b6ee1",
-    borderColor: "#5b6ee1",
+    backgroundColor: loginColors.primary,
+    borderColor: loginColors.primary,
   },
   roleButtonText: {
-    color: "#8b9dc3",
+    color: loginColors.muted,
     fontSize: 13,
     fontWeight: "600",
   },
   roleButtonTextSelected: {
-    color: "#ffffff",
+    color: loginColors.text,
   },
   input: {
-    backgroundColor: "#161f38",
+    backgroundColor: loginColors.surface,
     borderWidth: 1,
-    borderColor: "#2a3660",
+    borderColor: loginColors.border,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: "#ffffff",
+    color: loginColors.text,
     fontSize: 15,
   },
   loginButton: {
-    backgroundColor: "#5b6ee1",
+    backgroundColor: loginColors.primary,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 24,
   },
   loginButtonText: {
-    color: "#ffffff",
+    color: loginColors.text,
     fontSize: 16,
     fontWeight: "700",
   },
   registerLink: {
-    color: "#6d83ff",
+    color: loginColors.link,
     textAlign: "center",
     marginTop: 20,
     fontSize: 13,

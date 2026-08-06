@@ -12,24 +12,14 @@ import {
     View,
 } from "react-native";
 import { colors } from "../../../constants/theme";
+import { pad } from "../../../constants/date";
+import { Urgencia, urgenciaOpcoes } from "../../../constants/urgency";
 import { useAuth } from "../../../contexts/AuthContext";
 import { db } from "../../../firebaseConfig";
 
 interface Turma {
   id: string;
   nome: string;
-}
-
-type Urgencia = "baixa" | "media" | "alta";
-
-const urgenciaOpcoes: { key: Urgencia; label: string; cor: string }[] = [
-  { key: "baixa", label: "Pouca urgência", cor: "#22c55e" },
-  { key: "media", label: "Urgente", cor: "#facc15" },
-  { key: "alta", label: "Muito urgente", cor: "#ef4444" },
-];
-
-function pad(n: string) {
-  return n.padStart(2, "0");
 }
 
 export default function NovoEventoScreen() {

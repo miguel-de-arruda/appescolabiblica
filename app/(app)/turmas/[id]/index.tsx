@@ -20,29 +20,16 @@ import {
   View,
 } from "react-native";
 import { colors } from "../../../../constants/theme";
+import { Aluno, TurmaData } from "../../../../constants/types";
 import { useAuth } from "../../../../contexts/AuthContext";
 import { db } from "../../../../firebaseConfig";
-
-interface Turma {
-  nome: string;
-  professorResponsavel: string;
-  sala: string;
-  horario: string;
-  cor: string;
-}
-
-interface Aluno {
-  id: string;
-  nomeCrianca: string;
-  responsavelTelefone: string;
-}
 
 export default function TurmaDetalheScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userData } = useAuth();
   const isProfessor = userData?.role === "professor";
 
-  const [turma, setTurma] = useState<Turma | null>(null);
+  const [turma, setTurma] = useState<TurmaData | null>(null);
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -50,7 +37,7 @@ export default function TurmaDetalheScreen() {
     if (!id) return;
     const unsubTurma = onSnapshot(doc(db, "turmas", id), (docSnap) => {
       if (docSnap.exists()) {
-        setTurma(docSnap.data() as Turma);
+        setTurma(docSnap.data() as TurmaData);
       }
       setLoading(false);
     });

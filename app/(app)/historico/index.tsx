@@ -1,14 +1,41 @@
-import { router } from "expo-router";
+import { Href, router } from "expo-router";
 import React from "react";
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
 
+const opcoes: { rota: Href; icon: string; titulo: string; descricao: string }[] = [
+  {
+    rota: "/historico/frequencia-alunos",
+    icon: "📊",
+    titulo: "Frequência de Alunos",
+    descricao: "Presença individual por turma e período",
+  },
+  {
+    rota: "/historico/frequencia-turmas",
+    icon: "🏫",
+    titulo: "Frequência de Turmas",
+    descricao: "Frequência geral e por dia de cada turma",
+  },
+  {
+    rota: "/historico/lista-presencas",
+    icon: "📋",
+    titulo: "Lista de Presenças",
+    descricao: "Consulte quem esteve presente em cada chamada",
+  },
+  {
+    rota: "/historico/pedidos",
+    icon: "📨",
+    titulo: "Pedidos Enviados",
+    descricao: "Aprovar ou rejeitar novos professores",
+  },
+];
+
 export default function HistoricoScreen() {
   const { userData } = useAuth();
   const isProfessor = userData?.role === "professor";
 
-  function handleOpen(rota: string, label: string) {
+  function handleOpen(rota: Href) {
     if (isProfessor) {
       Alert.alert(
         "Acesso restrito",
@@ -16,7 +43,7 @@ export default function HistoricoScreen() {
       );
       return;
     }
-    router.push(rota as any);
+    router.push(rota);
   }
 
   return (
@@ -24,61 +51,22 @@ export default function HistoricoScreen() {
       <Text style={styles.title}>Histórico</Text>
       <Text style={styles.subtitle}>Acompanhe frequência, desempenho e solicitações.</Text>
 
-      <TouchableOpacity
-        style={[styles.card, isProfessor && styles.cardBlocked]}
-        onPress={() => handleOpen("/historico/frequencia-alunos", "Frequência de Alunos")}
-      >
-        <Text style={styles.cardIcon}>📊</Text>
-        <View style={styles.cardTextWrap}>
-          <Text style={[styles.cardTitle, isProfessor && styles.cardTextBlocked]}>
-            Frequência de Alunos
-          </Text>
-          <Text style={styles.cardDesc}>Presença individual por turma e período</Text>
-        </View>
-        {isProfessor && <Text style={styles.lockIcon}>🔒</Text>}
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.card, isProfessor && styles.cardBlocked]}
-        onPress={() => handleOpen("/historico/frequencia-turmas", "Frequência de Turmas")}
-      >
-        <Text style={styles.cardIcon}>🏫</Text>
-        <View style={styles.cardTextWrap}>
-          <Text style={[styles.cardTitle, isProfessor && styles.cardTextBlocked]}>
-            Frequência de Turmas
-          </Text>
-          <Text style={styles.cardDesc}>Frequência geral e por dia de cada turma</Text>
-        </View>
-        {isProfessor && <Text style={styles.lockIcon}>🔒</Text>}
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.card, isProfessor && styles.cardBlocked]}
-        onPress={() => handleOpen("/historico/lista-presencas", "Lista de Presenças")}
-      >
-        <Text style={styles.cardIcon}>📋</Text>
-        <View style={styles.cardTextWrap}>
-          <Text style={[styles.cardTitle, isProfessor && styles.cardTextBlocked]}>
-            Lista de Presenças
-          </Text>
-          <Text style={styles.cardDesc}>Consulte quem esteve presente em cada chamada</Text>
-        </View>
-        {isProfessor && <Text style={styles.lockIcon}>🔒</Text>}
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.card, isProfessor && styles.cardBlocked]}
-        onPress={() => handleOpen("/historico/pedidos", "Pedidos Enviados")}
-      >
-        <Text style={styles.cardIcon}>📨</Text>
-        <View style={styles.cardTextWrap}>
-          <Text style={[styles.cardTitle, isProfessor && styles.cardTextBlocked]}>
-            Pedidos Enviados
-          </Text>
-          <Text style={styles.cardDesc}>Aprovar ou rejeitar novos professores</Text>
-        </View>
-        {isProfessor && <Text style={styles.lockIcon}>🔒</Text>}
-      </TouchableOpacity>
+      {opcoes.map((opcao) => (
+        <TouchableOpacity
+          key={opcao.titulo}
+          style={[styles.card, isProfessor && styles.cardBlocked]}
+          onPress={() => handleOpen(opcao.rota)}
+        >
+          <Text style={styles.cardIcon}>{opcao.icon}</Text>
+          <View style={styles.cardTextWrap}>
+            <Text style={[styles.cardTitle, isProfessor && styles.cardTextBlocked]}>
+              {opcao.titulo}
+            </Text>
+            <Text style={styles.cardDesc}>{opcao.descricao}</Text>
+          </View>
+          {isProfessor && <Text style={styles.lockIcon}>🔒</Text>}
+        </TouchableOpacity>
+      ))}
     </ScrollView>
   );
 }

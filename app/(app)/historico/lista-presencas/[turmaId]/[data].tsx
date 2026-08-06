@@ -3,11 +3,9 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../../../constants/theme";
+import { formatarDataExibicao } from "../../../../../constants/date";
+import { PresencaInfo, TurmaData } from "../../../../../constants/types";
 import { db } from "../../../../../firebaseConfig";
-
-interface Turma {
-  nome: string;
-}
 
 interface AlunoStatus {
   id: string;
@@ -16,14 +14,9 @@ interface AlunoStatus {
   motivo?: string;
 }
 
-function formatarDataExibicao(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
 export default function DetalheChamadaScreen() {
   const { turmaId, data } = useLocalSearchParams<{ turmaId: string; data: string }>();
-  const [turma, setTurma] = useState<Turma | null>(null);
+  const [turma, setTurma] = useState<Pick<TurmaData, "nome"> | null>(null);
   const [alunos, setAlunos] = useState<AlunoStatus[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +25,7 @@ export default function DetalheChamadaScreen() {
     (async () => {
       const turmaDoc = await getDoc(doc(db, "turmas", turmaId));
       if (turmaDoc.exists()) {
-        setTurma(turmaDoc.data() as Turma);
+        setTurma(turmaDoc.data() as Pick<TurmaData, "nome">);
       }
 
       const alunosSnap = await getDocs(collection(db, "turmas", turmaId, "alunos"));
@@ -43,8 +36,8 @@ export default function DetalheChamadaScreen() {
 
       const chamadaDoc = await getDoc(doc(db, "turmas", turmaId, "chamadas", data));
       if (chamadaDoc.exists()) {
-        const presencas = chamadaDoc.data().presencas || {};
-        const lista: AlunoStatus[] = Object.entries(presencas).map(([alunoId, info]: [string, any]) => ({
+        const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
+        const lista: AlunoStatus[] = Object.entries(presencas).map(([alunoId, info]) => ({
           id: alunoId,
           nomeCrianca: nomesPorId[alunoId] || "Aluno",
           presente: info.presente,

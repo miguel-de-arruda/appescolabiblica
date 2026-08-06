@@ -3,11 +3,9 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../../constants/theme";
+import { PresencaInfo, TurmaData } from "../../../../constants/types";
+import { formatarDataExibicao } from "../../../../constants/date";
 import { db } from "../../../../firebaseConfig";
-
-interface Turma {
-  nome: string;
-}
 
 interface AlunoResumo {
   id: string;
@@ -15,15 +13,10 @@ interface AlunoResumo {
   motivo: string;
 }
 
-function formatarDataExibicao(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
 export default function ResumoChamadaScreen() {
   const { id, data } = useLocalSearchParams<{ id: string; data: string }>();
 
-  const [turma, setTurma] = useState<Turma | null>(null);
+  const [turma, setTurma] = useState<TurmaData | null>(null);
   const [ausentes, setAusentes] = useState<AlunoResumo[]>([]);
   const [totalPresentes, setTotalPresentes] = useState(0);
   const [totalAlunos, setTotalAlunos] = useState(0);
@@ -35,7 +28,7 @@ export default function ResumoChamadaScreen() {
     (async () => {
       const turmaDoc = await getDoc(doc(db, "turmas", id));
       if (turmaDoc.exists()) {
-        setTurma(turmaDoc.data() as Turma);
+        setTurma(turmaDoc.data() as TurmaData);
       }
 
       const chamadaDoc = await getDoc(doc(db, "turmas", id, "chamadas", data));
@@ -49,11 +42,11 @@ export default function ResumoChamadaScreen() {
       setTotalAlunos(alunosSnap.size);
 
       if (chamadaDoc.exists()) {
-        const presencas = chamadaDoc.data().presencas || {};
+        const presencas = (chamadaDoc.data().presencas || {}) as Record<string, PresencaInfo>;
         const listaAusentes: AlunoResumo[] = [];
         let presentesCount = 0;
 
-        Object.entries(presencas).forEach(([alunoId, info]: [string, any]) => {
+        Object.entries(presencas).forEach(([alunoId, info]) => {
           if (info.presente) {
             presentesCount++;
           } else {
